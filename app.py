@@ -490,4 +490,4 @@ async def trigger_data_seeding(count: int = 50000):
 if __name__ == "__main__":
     import uvicorn
     # Load settings from command arguments if executed directly
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app:app", host="localhost", port=8000, reload=True)
