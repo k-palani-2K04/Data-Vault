@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataVault — Database Operations Hub</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #080c14;
+            --panel-bg: rgba(13, 20, 35, 0.65);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --primary: #00f0ff;
+            --primary-glow: rgba(0, 240, 255, 0.15);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.15);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.15);
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --font-title: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --sidebar-width: 280px;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 240, 255, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.04) 0%, transparent 45%);
+        }
+
+        /* Sidebar Container */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(8, 12, 20, 0.85);
+            border-right: 1px solid var(--panel-border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary), var(--success));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .brand-logo svg {
+            width: 20px;
+            height: 20px;
+            fill: #080c14;
+        }
+
+        .brand-name {
+            font-family: var(--font-title);
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: linear-gradient(to right, #ffffff, #88a3cf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.85rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-item.active {
+            background: rgba(0, 240, 255, 0.08);
+            border-color: rgba(0, 240, 255, 0.2);
+            box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.05);
+            color: var(--primary);
+        }
+
+        .nav-item svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
+            transition: stroke var(--transition-speed);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--panel-border);
+            padding-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Main Content Container */
+        .main-container {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            padding: 2.5rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            max-width: 1600px;
+        }
+
+        /* Top Header Grid */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .page-title-section h1 {
+            font-family: var(--font-title);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.5px;
+        }
+
+        .page-title-section p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .controls-panel {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 0.75rem 1.25rem;
+            backdrop-filter: blur(16px);
+        }
+
+        /* Glassmorphic Panel Cards */
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 1.75rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform var(--transition-speed) ease, border-color var(--transition-speed) ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Status & Switch Styles */
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .status-badge.online {
+            background: var(--success-glow);
+            color: var(--success);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .status-badge.offline {
+            background: var(--danger-glow);
+            color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .status-badge.warning {
+            background: var(--warning-glow);
+            color: var(--warning);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        /* Grid Layouts */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-family: var(--font-title);
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Main Dashboard Sections */
+        .dashboard-section {
+            display: none;
+            flex-direction: column;
+            gap: 2rem;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .dashboard-section.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toggle Button styling */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: #27272a;
+            border-radius: 30px;
+            position: relative;
+            transition: background var(--transition-speed);
+            border: 1px solid var(--panel-border);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: transform var(--transition-speed);
+        }
+
+        .toggle-container.active .toggle-switch {
+            background: var(--primary);
+        }
+
+        .toggle-container.active .toggle-switch::after {
+            transform: translateX(20px);
+        }
+
+        /* Table custom styling */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--panel-border);
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.92rem;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-secondary);
+            font-weight: 600;
+            padding: 1rem;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-primary);
+            max-width: 500px;
+            word-break: break-all;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        code.sql {
+            font-family: var(--font-mono);
+            color: #88c0d0;
+            background: rgba(136, 192, 208, 0.08);
+            padding: 0.2rem 0.4rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        /* Buttons and Interactive Elements */
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            padding: 0.6rem 1.2rem;
+            border-radius: 10px;
+            font-family: var(--font-main);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.88rem;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(0, 240, 255, 0.05));
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.05);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary);
+            color: #080c14;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.05));
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .btn-success:hover {
+            background: var(--success);
+            color: #080c14;
+            box-shadow: 0 0 20px var(--success-glow);
+        }
+
+        .btn-sm {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.8rem;
+            border-radius: 8px;
+        }
+
+        /* Charts flex layouts */
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 320px;
+        }
+
+        /* Index expander panels */
+        .expander-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.01);
+            border-radius: 12px;
+            cursor: pointer;
+            border: 1px solid var(--panel-border);
+            margin-bottom: 0.75rem;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .expander-header:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .expander-body {
+            display: none;
+            padding: 1.25rem;
+            border: 1px solid var(--panel-border);
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            margin-top: -0.75rem;
+            margin-bottom: 0.75rem;
+            background: rgba(13, 20, 35, 0.3);
+            animation: slideDown 0.25s ease forwards;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .code-snippet {
+            position: relative;
+            background: #0d121f;
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--panel-border);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            padding: 0.3rem 0.6rem;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all var(--transition-speed);
+        }
+
+        .copy-btn:hover {
+            background: var(--primary);
+            color: #080c14;
+        }
+
+        /* Error / Warning Alert banner */
+        .alert-banner {
+            background: var(--danger-glow);
+            border: 1px solid var(--danger);
+            border-radius: 16px;
+            padding: 1.25rem;
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            color: #fca5a5;
+        }
+
+        .alert-msg {
+            font-size: 0.9rem;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 1rem;
+            border-radius: 10px;
+            border: 1px solid rgba(239, 68, 68, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .alert-msg h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #fca5a5;
+            margin-bottom: 0.15rem;
+        }
+        .alert-msg p {
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+        .alert-msg ul {
+            padding-left: 1.25rem;
+            margin: 0.25rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .alert-msg li {
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .alert-msg details {
+            margin-top: 0.5rem;
+            cursor: pointer;
+        }
+        .alert-msg summary {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            outline: none;
+            user-select: none;
+        }
+        .alert-msg pre {
+            margin-top: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.75rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            color: #fca5a5;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .replica-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .replica-card {
+            border-left: 4px solid var(--text-muted);
+        }
+
+        .replica-card.healthy { border-color: var(--success); }
+        .replica-card.warning { border-color: var(--warning); }
+        .replica-card.critical { border-color: var(--danger); }
+
+        .search-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--panel-border);
+            border-radius: 10px;
+            padding: 0.6rem 1rem;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            width: 100%;
+            max-width: 350px;
+            outline: none;
+            transition: border-color var(--transition-speed);
+        }
+
+        .search-box:focus {
+            border-color: var(--primary);
+        }
+
+        .banner-simulation {
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.03) 100%);
+            border: 1px dashed var(--warning);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .banner-simulation-content h4 {
+            font-family: var(--font-title);
+            color: var(--warning);
+            font-size: 1.1rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .banner-simulation-content p {
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+        }
+
+        .sim-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div>
+            <div class="brand">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#080c14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="brand-name">DataVault</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item active" onclick="switchSection('slow-queries', this)">
+                    <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    Slow Queries
+                </li>
+                <li class="nav-item" onclick="switchSection('replication', this)">
+                    <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM12 6v6l4 2"/></svg>
+                    Replication Health
+                </li>
+                <li class="nav-item" onclick="switchSection('shards', this)">
+                    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+                    Shard Balance
+                </li>
+                <li class="nav-item" onclick="switchSection('indices', this)">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+                    Index Advisor
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="toggle-container" id="simulation-toggle-btn" onclick="toggleSimulationMode()">
+                <div class="toggle-switch"></div>
+                <div class="stat-label">Simulation/Demo Mode</div>
+            </div>
+            
+            <div style="font-size: 0.75rem; color: var(--text-muted);">
+                API status: <span id="api-status-dot">🔴</span> Offline<br>
+                Database connection error checks active.
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="page-title-section">
+                <h1 id="page-title">Slow Queries Analysis</h1>
+                <p id="page-subtitle">Real-time ranking of heavy PostgreSQL queries from pg_stat_statements.</p>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="status-badge" id="pg-status-badge">Postgres: --</div>
+                <div class="status-badge" id="mongo-status-badge">MongoDB: --</div>
+                <button class="btn btn-primary btn-sm" onclick="triggerManualRefresh()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Poll Now
+                </button>
+            </div>
+        </div>
+
+        <!-- Simulation mode alert banner -->
+        <div class="banner-simulation" id="simulation-banner" style="display:none;">
+            <div class="banner-simulation-content">
+                <h4>Running in Simulation / Demo Mode</h4>
+                <p>Database connections are offline or Simulation is forced. Review simulated workloads and interactive mock triggers below.</p>
+            </div>
+            <div class="sim-actions">
+                <button class="btn btn-success btn-sm" id="btn-seed" onclick="simTrigger('seed')">Seed 50k events</button>
+                <button class="btn btn-primary btn-sm" id="btn-balance" onclick="simTrigger('balance')">Balance Shards</button>
+                <button class="btn btn-primary btn-sm" id="btn-optimize" style="display:none;" onclick="simTrigger('optimize')">Build Index</button>
+            </div>
+        </div>
+
+        <!-- Error Alert Banner -->
+        <div class="alert-banner" id="error-alert-banner" style="display:none;">
+            <div class="alert-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>
+                Collector Diagnostics — Database Connection Errors Detected
+            </div>
+            <div class="alert-msg" id="error-alert-msg">
+                Failed to connect to db...
+            </div>
+        </div>
+
+        <!-- Metric Overview Cards -->
+        <div class="stats-grid" id="stats-banner-row">
+            <div class="card stat-card">
+                <div class="stat-label">Total Document Count</div>
+                <div class="stat-value" id="stat-mongo-docs">--</div>
+                <div class="stat-sub">Across 3 Mongo Shards</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Pg Slow Queries (&gt;100ms)</div>
+                <div class="stat-value" id="stat-pg-slow">--</div>
+                <div class="stat-sub" id="stat-pg-slow-sub">--</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Active Replicas Status</div>
+                <div class="stat-value" id="stat-pg-replicas">--</div>
+                <div class="stat-sub" id="stat-pg-replicas-sub">--</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">MongoDB Router Memory</div>
+                <div class="stat-value" id="stat-mongo-mem">--</div>
+                <div class="stat-sub">Resident RAM usage</div>
+            </div>
+        </div>
+
+        <!-- TAB 1: Slow Queries -->
+        <div class="dashboard-section active" id="sec-slow-queries">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom: 1.25rem;">
+                    <h2>Top Slow Queries by Total Time</h2>
+                    <input type="text" class="search-box" placeholder="Filter queries..." oninput="filterTable('table-total-queries', this.value)">
+                </div>
+                <div class="table-wrapper">
+                    <table id="table-total-queries">
+                        <thead>
+                            <tr>
+                                <th>Query Text</th>
+                                <th style="text-align:right;">Calls</th>
+                                <th style="text-align:right;">Total Time (ms)</th>
+                                <th style="text-align:right;">Mean Time (ms)</th>
+                                <th style="text-align:right;">Avg Rows</th>
+                            </tr>
+                        </thead>
+                        <tbody id="total-queries-tbody">
+                            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No metrics loaded yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom: 1.25rem;">
+                    <h2>Highest Mean Execution Time per Call</h2>
+                    <input type="text" class="search-box" placeholder="Filter queries..." oninput="filterTable('table-mean-queries', this.value)">
+                </div>
+                <div class="table-wrapper">
+                    <table id="table-mean-queries">
+                        <thead>
+                            <tr>
+                                <th>Query Text</th>
+                                <th style="text-align:right;">Calls</th>
+                                <th style="text-align:right;">Mean Time (ms)</th>
+                                <th style="text-align:right;">Total Time (ms)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mean-queries-tbody">
+                            <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No metrics loaded yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Replication Health -->
+        <div class="dashboard-section" id="sec-replication">
+            <div class="replica-grid" id="replica-cards-container">
+                <!-- Dynamic cards insertion -->
+            </div>
+
+            <div class="card">
+                <h2>Streaming Replication Lag Over Time</h2>
+                <p style="color:var(--text-secondary); margin-bottom:1.5rem; font-size:0.9rem;">Historical trends of standby node lag read from SQLite snapshots.</p>
+                <div class="chart-container">
+                    <canvas id="lagChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Shard Balance -->
+        <div class="dashboard-section" id="sec-shards">
+            <div class="card">
+                <h2>MongoDB Shard Document Imbalance Diagnostics</h2>
+                <p style="color:var(--text-secondary); margin-bottom:1.25rem; font-size:0.9rem;" id="shard-balance-note">--</p>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Shard ID</th>
+                                <th style="text-align:right;">Document Count</th>
+                                <th style="text-align:right;">% of Total Docs</th>
+                                <th style="text-align:right;">Deviation from Even Split</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shard-tbody">
+                            <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No metrics loaded yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="card">
+                    <h3 style="margin-bottom:1rem;">Document Distribution across Shards</h3>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="shardDocChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:1rem;">Chunk Counts per Shard</h3>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="shardChunkChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: Index Advisor -->
+        <div class="dashboard-section" id="sec-indices">
+            <div class="card">
+                <h2>Postgres Missing Index Candidates</h2>
+                <p style="color:var(--text-secondary); margin-bottom:1.5rem; font-size:0.9rem;">Heuristic engine scanning for tables with high sequential scans relative to size, cross-referenced with filter columns in tracked slow queries.</p>
+                <div id="index-advisor-container">
+                    <!-- Dynamic recommendations will render here -->
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 2rem 0;">
+            DataVault Operations Platform • Local SQLite History: <span id="sqlite-db-path">--</span>
+        </div>
+    </div>
+
+    <script>
+        let currentTabId = 'slow-queries';
+        let lagChart = null;
+        let shardDocChart = null;
+        let shardChunkChart = null;
+        let pollTimer = null;
+
+        // Swaps tab views
+        function switchSection(targetId, navElement) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            navElement.classList.add('active');
+
+            document.querySelectorAll('.dashboard-section').forEach(sec => sec.classList.remove('active'));
+            
+            // Set header titles
+            const pageTitle = document.getElementById('page-title');
+            const pageSubtitle = document.getElementById('page-subtitle');
+            
+            if (targetId === 'slow-queries') {
+                document.getElementById('sec-slow-queries').classList.add('active');
+                pageTitle.innerText = "Slow Queries Analysis";
+                pageSubtitle.innerText = "Real-time ranking of heavy PostgreSQL queries from pg_stat_statements.";
+                currentTabId = 'slow-queries';
+            } else if (targetId === 'replication') {
+                document.getElementById('sec-replication').classList.add('active');
+                pageTitle.innerText = "Replication Health Monitor";
+                pageSubtitle.innerText = "Streaming replication status and lag statistics per PostgreSQL standby replica.";
+                currentTabId = 'replication';
+                renderLagChart();
+            } else if (targetId === 'shards') {
+                document.getElementById('sec-shards').classList.add('active');
+                pageTitle.innerText = "MongoDB Shard Balance";
+                pageSubtitle.innerText = "Document and chunk density analysis across shards in the cluster.";
+                currentTabId = 'shards';
+                renderShardCharts();
+            } else if (targetId === 'indices') {
+                document.getElementById('sec-indices').classList.add('active');
+                pageTitle.innerText = "PostgreSQL Index Advisor";
+                pageSubtitle.innerText = "Automated SQL recommendations based on sequential scans and where-clause analysis.";
+                currentTabId = 'indices';
+            }
+        }
+
+        // Filter queries in tables dynamically
+        function filterTable(tableId, filterValue) {
+            const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+            const val = filterValue.toLowerCase().trim();
+            rows.forEach(row => {
+                if (row.cells.length === 1 && row.cells[0].colSpan) return; // ignore Empty Row
+                const text = row.cells[0].innerText.toLowerCase();
+                row.style.display = text.includes(val) ? '' : 'none';
+            });
+        }
+
+        // Format duration helper
+        function formatUptime(seconds) {
+            if (!seconds) return '0s';
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            return `${h}h ${m}m ${s}s`;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0 || !bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // API interaction triggers
+        async function triggerManualRefresh() {
+            try {
+                await fetch('/api/collect', { method: 'POST' });
+                await fetchMetrics();
+                await fetchStatus();
+            } catch (err) {
+                console.error("Manual collection failed:", err);
+            }
+        }
+
+        async function toggleSimulationMode() {
+            const isSimActive = document.getElementById('simulation-toggle-btn').classList.contains('active');
+            try {
+                const res = await fetch(`/api/simulation?enable=${!isSimActive}`, { method: 'POST' });
+                const json = await res.json();
+                await fetchStatus();
+                await fetchMetrics();
+            } catch (err) {
+                console.error("Failed to toggle simulation mode:", err);
+            }
+        }
+
+        async function simTrigger(action) {
+            try {
+                let url = `/api/${action}`;
+                if (action === 'seed') url += '?count=50000';
+                const res = await fetch(url, { method: 'POST' });
+                const data = await res.json();
+                
+                // Show floating visual alert/banner message
+                alert(data.message || "Action executed successfully!");
+                await fetchMetrics();
+            } catch (err) {
+                console.error(`Sim action ${action} failed:`, err);
+            }
+        }
+
+        // Fetch general server variables
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                
+                // Set network status bar
+                document.getElementById('api-status-dot').innerText = "🟢";
+                document.getElementById('api-status-dot').nextSibling.textContent = " Online ";
+                
+                // Update badges
+                const pgBadge = document.getElementById('pg-status-badge');
+                if (data.postgres_connected) {
+                    pgBadge.className = "status-badge online";
+                    pgBadge.innerText = "Postgres: Connected";
+                } else {
+                    pgBadge.className = "status-badge offline";
+                    pgBadge.innerText = "Postgres: Offline";
+                }
+
+                const mongoBadge = document.getElementById('mongo-status-badge');
+                if (data.mongodb_connected) {
+                    mongoBadge.className = "status-badge online";
+                    mongoBadge.innerText = "MongoDB: Connected";
+                } else {
+                    mongoBadge.className = "status-badge offline";
+                    mongoBadge.innerText = "MongoDB: Offline";
+                }
+
+                // Update simulation mode switch UI
+                const toggle = document.getElementById('simulation-toggle-btn');
+                const simBanner = document.getElementById('simulation-banner');
+                
+                if (data.simulation_mode) {
+                    toggle.classList.add('active');
+                    simBanner.style.display = 'flex';
+                } else {
+                    toggle.classList.remove('active');
+                    simBanner.style.display = 'none';
+                }
+
+                document.getElementById('sqlite-db-path').innerText = data.sqlite_path;
+            } catch (err) {
+                document.getElementById('api-status-dot').innerText = "🔴";
+                document.getElementById('api-status-dot').nextSibling.textContent = " Offline ";
+                console.error("API error on fetchStatus:", err);
+            }
+        }
+
+        // Fetch snapshot operational statistics
+        let metricsCache = null;
+        async function fetchMetrics() {
+            try {
+                const res = await fetch('/api/metrics');
+                const data = await res.json();
+                metricsCache = data;
+
+                // Handle diagnostic logs when connection failures occur
+                const errorBanner = document.getElementById('error-alert-banner');
+                const errorMsg = document.getElementById('error-alert-msg');
+                let errText = "";
+
+                if (!data.postgres.connected && data.postgres.errors && Object.keys(data.postgres.errors).length > 0) {
+                    errText += `<div style="margin-bottom: 1rem;">`;
+                    errText += `<h3>⚠️ PostgreSQL Database Connection Offline</h3>`;
+                    errText += `<p>The operational collector is unable to establish a connection to your PostgreSQL database at <strong>localhost:5432</strong>.</p>`;
+                    errText += `<p>This usually indicates the PostgreSQL server is stopped, or the Docker containers have been suspended. Verify your database is running and accepting TCP/IP connections.</p>`;
+                    errText += `<details style="margin-top: 0.5rem;">`;
+                    errText += `<summary>View diagnostic collector logs</summary>`;
+                    errText += `<pre>${escapeHtml(JSON.stringify(data.postgres.errors, null, 2))}</pre>`;
+                    errText += `</details>`;
+                    errText += `</div>`;
+                }
+                if (!data.mongodb.connected && data.mongodb.errors && Object.keys(data.mongodb.errors).length > 0) {
+                    errText += `<div>`;
+                    errText += `<h3>⚠️ MongoDB Connection Offline</h3>`;
+                    errText += `<p>The operational collector is unable to communicate with the MongoDB sharded router at <strong>localhost:27017</strong>.</p>`;
+                    errText += `<p>Check if your mongos instance is running and your cluster shard sets have been initialized.</p>`;
+                    errText += `<details style="margin-top: 0.5rem;">`;
+                    errText += `<summary>View diagnostic collector logs</summary>`;
+                    errText += `<pre>${escapeHtml(JSON.stringify(data.mongodb.errors, null, 2))}</pre>`;
+                    errText += `</details>`;
+                    errText += `</div>`;
+                }
+
+                if (errText && !data.simulation_mode) {
+                    // Inject a button to activate Demo Mode directly from the warning box
+                    errText += `<div style="margin-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem;">`;
+                    errText += `<p style="margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">Would you like to explore the dashboard using simulated workloads?</p>`;
+                    errText += `<button class="btn btn-primary btn-sm" onclick="toggleSimulationMode()">Activate Simulation / Demo Mode</button>`;
+                    errText += `</div>`;
+                    
+                    errorMsg.innerHTML = errText;
+                    errorBanner.style.display = 'flex';
+                } else {
+                    errorBanner.style.display = 'none';
+                }
+
+                // Render metrics elements
+                renderTopStats(data);
+                renderSlowQueries(data.postgres.slow_queries);
+                renderReplicationHealth(data.postgres.replication_health);
+                renderShardBalance(data.mongodb.shard_balance);
+                renderIndexAdvisor(data.postgres.index_recommendations);
+
+                // Update charts if they are visible
+                if (currentTabId === 'replication') renderLagChart();
+                if (currentTabId === 'shards') renderShardCharts();
+
+            } catch (err) {
+                console.error("API error on fetchMetrics:", err);
+            }
+        }
+
+        function renderTopStats(data) {
+            // Document counts
+            const totalDocs = data.mongodb.shard_balance.total_docs;
+            document.getElementById('stat-mongo-docs').innerText = totalDocs !== undefined ? totalDocs.toLocaleString() : 'n/a';
+
+            // Slow Queries
+            const slowQueriesCount = data.postgres.slow_queries.by_mean_time ? data.postgres.slow_queries.by_mean_time.length : 0;
+            document.getElementById('stat-pg-slow').innerText = slowQueriesCount;
+            document.getElementById('stat-pg-slow-sub').innerText = `Averaging > ${data.postgres.slow_queries.threshold_ms}ms`;
+
+            // Active Replicas
+            const replicas = data.postgres.replication_health;
+            document.getElementById('stat-pg-replicas').innerText = replicas.length;
+            const criticalReplicas = replicas.filter(r => r.status === 'critical').length;
+            const warningReplicas = replicas.filter(r => r.status === 'warning').length;
+            if (criticalReplicas > 0) {
+                document.getElementById('stat-pg-replicas-sub').innerHTML = `<span style="color:var(--danger)">${criticalReplicas} nodes critical</span>`;
+            } else if (warningReplicas > 0) {
+                document.getElementById('stat-pg-replicas-sub').innerHTML = `<span style="color:var(--warning)">${warningReplicas} nodes lagged</span>`;
+            } else if (replicas.length > 0) {
+                document.getElementById('stat-pg-replicas-sub').innerHTML = `<span style="color:var(--success)">Standbys healthy</span>`;
+            } else {
+                document.getElementById('stat-pg-replicas-sub').innerText = "No replicas connected";
+            }
+
+            // MongoDB Resident memory
+            const resMem = data.mongodb.server_status.mem_resident_mb;
+            document.getElementById('stat-mongo-mem').innerText = resMem ? `${resMem} MB` : 'n/a';
+        }
+
+        function renderSlowQueries(slowQueries) {
+            const tbodyTotal = document.getElementById('total-queries-tbody');
+            tbodyTotal.innerHTML = "";
+            
+            if (slowQueries.error || !slowQueries.by_total_time || slowQueries.by_total_time.length === 0) {
+                tbodyTotal.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">${slowQueries.error || "No query profiles captured yet."}</td></tr>`;
+            } else {
+                slowQueries.by_total_time.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><code class="sql">${escapeHtml(row.query)}</code></td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${row.calls.toLocaleString()}</td>
+                        <td style="text-align:right; font-family:var(--font-mono); font-weight:600;">${Math.round(row.total_exec_time).toLocaleString()}</td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${row.mean_exec_time.toFixed(1)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${Math.round(row.rows).toLocaleString()}</td>
+                    `;
+                    tbodyTotal.appendChild(tr);
+                });
+            }
+
+            const tbodyMean = document.getElementById('mean-queries-tbody');
+            tbodyMean.innerHTML = "";
+            if (slowQueries.error || !slowQueries.by_mean_time || slowQueries.by_mean_time.length === 0) {
+                tbodyMean.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">${slowQueries.error || "No queries exceeded the slow-query threshold."}</td></tr>`;
+            } else {
+                slowQueries.by_mean_time.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><code class="sql">${escapeHtml(row.query)}</code></td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${row.calls.toLocaleString()}</td>
+                        <td style="text-align:right; font-family:var(--font-mono); color:var(--warning); font-weight:600;">${row.mean_exec_time.toFixed(1)}</td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${Math.round(row.total_exec_time).toLocaleString()}</td>
+                    `;
+                    tbodyMean.appendChild(tr);
+                });
+            }
+        }
+
+        function renderReplicationHealth(replicas) {
+            const container = document.getElementById('replica-cards-container');
+            container.innerHTML = "";
+            
+            if (replicas.length === 0) {
+                container.innerHTML = `<div class="card" style="grid-column: 1 / -1; text-align:center; color:var(--text-secondary);">No standbys currently connected to primary database.</div>`;
+                return;
+            }
+
+            replicas.forEach(row => {
+                const isHealthy = row.status === 'healthy';
+                const statusName = row.status.toUpperCase();
+                
+                const card = document.createElement('div');
+                card.className = `card replica-card ${row.status}`;
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+                        <div>
+                            <h3 style="font-family:var(--font-title); font-size:1.25rem;">${row.replica}</h3>
+                            <div style="font-size:0.8rem; color:var(--text-muted);">${row.client_addr || 'Local client'}</div>
+                        </div>
+                        <span class="status-badge ${row.status === 'healthy' ? 'online' : row.status === 'critical' ? 'offline' : 'warning'}">${statusName}</span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        <div style="display:flex; justify-content:space-between;">
+                            <span class="stat-label">Replication Lag</span>
+                            <span style="font-family:var(--font-mono); font-weight:700; font-size:1.15rem; color:${row.status === 'healthy' ? 'var(--success)' : row.status === 'warning' ? 'var(--warning)' : 'var(--danger)'}">
+                                ${row.replay_lag_seconds !== null ? row.replay_lag_seconds.toFixed(2) + 's' : 'n/a'}
+                            </span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                            <span class="stat-label">Write Lag</span>
+                            <span style="font-family:var(--font-mono); color:var(--text-secondary);">${row.write_lag_seconds !== null ? row.write_lag_seconds.toFixed(2) + 's' : '0.00s'}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+                            <span class="stat-label">Standby State</span>
+                            <span style="font-weight:600; text-transform:capitalize; color:var(--text-primary);">${row.state}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderShardBalance(balance) {
+            document.getElementById('shard-balance-note').innerText = balance.note;
+
+            const tbody = document.getElementById('shard-tbody');
+            tbody.innerHTML = "";
+
+            if (balance.shards.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-secondary);">No shard data parsed. Seeding might be required.</td></tr>`;
+            } else {
+                balance.shards.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-weight:600; color:var(--primary);">${row.shard}</td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${row.doc_count.toLocaleString()}</td>
+                        <td style="text-align:right; font-family:var(--font-mono);">${row.pct_of_total}%</td>
+                        <td style="text-align:right; font-family:var(--font-mono); color:${row.deviation_from_even_pct > 15 ? 'var(--warning)' : 'var(--text-secondary)'};">${row.deviation_from_even_pct}%</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        function renderIndexAdvisor(recommendations) {
+            const container = document.getElementById('index-advisor-container');
+            container.innerHTML = "";
+
+            const optimizeBtn = document.getElementById('btn-optimize');
+            const toggle = document.getElementById('simulation-toggle-btn');
+            
+            // Show deploy button if simulation is active and there are items
+            if (toggle.classList.contains('active') && recommendations.length > 0) {
+                optimizeBtn.style.display = 'inline-block';
+            } else {
+                optimizeBtn.style.display = 'none';
+            }
+
+            if (recommendations.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:3rem; color:var(--success);">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:1rem;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+                        <h3>Database Indexes Balanced!</h3>
+                        <p style="color:var(--text-secondary); margin-top:0.5rem; font-size:0.9rem;">High-sequential scan sequences not detected on large tables. Query pattern indexes are serving queries optimally.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            recommendations.forEach((rec, idx) => {
+                const recId = `rec-body-${idx}`;
+                const confidenceColor = rec.confidence === 'high' ? '🟢' : '🟡';
+                const confidenceName = rec.confidence.toUpperCase();
+                
+                const recPanel = document.createElement('div');
+                recPanel.innerHTML = `
+                    <div class="expander-header" onclick="toggleExpander('${recId}', this)">
+                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                            <span style="font-size:1.15rem; font-weight:700; font-family:var(--font-title);">${rec.table}</span>
+                            <span style="font-size:0.75rem; background:rgba(255,255,255,0.05); padding:0.2rem 0.5rem; border-radius:6px; color:var(--text-secondary);">
+                                Seq Scan: ${Math.round(rec.seq_scan_ratio * 100)}%
+                            </span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:1rem;">
+                            <span style="font-size:0.85rem; color:${rec.confidence === 'high' ? 'var(--success)' : 'var(--warning)'}; font-weight:700;">
+                                ${confidenceColor} ${confidenceName} CONFIDENCE
+                            </span>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transform: rotate(0deg); transition:transform 0.2s;"><path d="M6 9l6 6 6-6"/></svg>
+                        </div>
+                    </div>
+                    <div class="expander-body" id="${recId}">
+                        <p style="line-height:1.6; color:var(--text-primary); font-size:0.95rem; margin-bottom:1rem;">${rec.note}</p>
+                        
+                        <div style="display:flex; gap:2rem; margin-bottom:1.5rem; background:rgba(0,0,0,0.15); padding:1rem; border-radius:10px; border:1px solid rgba(255,255,255,0.02);">
+                            <div>
+                                <div class="stat-label">Estimated Rows</div>
+                                <div style="font-family:var(--font-mono); font-weight:600; font-size:1.1rem; color:var(--text-primary); margin-top:0.2rem;">${rec.estimated_rows.toLocaleString()}</div>
+                            </div>
+                            <div>
+                                <div class="stat-label">Sequential Scans Count</div>
+                                <div style="font-family:var(--font-mono); font-weight:600; font-size:1.1rem; color:var(--warning); margin-top:0.2rem;">${rec.seq_scan_count.toLocaleString()}</div>
+                            </div>
+                        </div>
+
+                        ${rec.suggested_columns ? `
+                            <div class="stat-label">Index Query Draft Advice:</div>
+                            <div class="code-snippet">
+                                <span class="copy-btn" onclick="copyText('sql-snippet-${idx}')">Copy SQL</span>
+                                <code id="sql-snippet-${idx}">CREATE INDEX idx_${rec.table}_${rec.suggested_columns.join('_')} ON ${rec.table} (${rec.suggested_columns.join(', ')});</code>
+                            </div>
+                        ` : '<div style="color:var(--text-secondary); font-size:0.88rem; font-style:italic;">No query columns filters detected in queries. Seq scans might be due to table scan sizes or general tables dumps.</div>'}
+                    </div>
+                `;
+                container.appendChild(recPanel);
+            });
+        }
+
+        // Accordion expander toggler
+        window.toggleExpander = function(elementId, headerElement) {
+            const body = document.getElementById(elementId);
+            const svg = headerElement.querySelector('svg');
+            
+            if (body.style.display === 'block') {
+                body.style.display = 'none';
+                svg.style.transform = 'rotate(0deg)';
+                headerElement.style.borderRadius = "12px";
+            } else {
+                body.style.display = 'block';
+                svg.style.transform = 'rotate(180deg)';
+                headerElement.style.borderRadius = "12px 12px 0 0";
+            }
+        };
+
+        // Clipboard utility helper
+        window.copyText = function(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert("SQL query copied to clipboard!");
+            }).catch(err => {
+                console.error('Could not copy SQL query:', err);
+            });
+        };
+
+        // Render Lag history chart
+        async function renderLagChart() {
+            try {
+                const res = await fetch('/api/history?limit=100');
+                const historyData = await res.json();
+                
+                const canvas = document.getElementById('lagChart');
+                if (!canvas) return;
+
+                const pgHistory = historyData.postgres;
+                
+                // Group lag points by replica name
+                const timeLabels = [];
+                const datasetMap = {};
+
+                pgHistory.forEach(snap => {
+                    const ts = snap.ts;
+                    const dateStr = new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    timeLabels.push(dateStr);
+
+                    const replicationList = snap.payload.replication_status || [];
+                    replicationList.forEach(r => {
+                        const replicaName = r.application_name || r.client_addr || "Standby";
+                        if (!datasetMap[replicaName]) {
+                            datasetMap[replicaName] = [];
+                        }
+                        datasetMap[replicaName].push({
+                            x: dateStr,
+                            y: r.replay_lag_seconds !== null ? r.replay_lag_seconds : 0
+                        });
+                    });
+                });
+
+                // Create datasets
+                const colors = ['#00f0ff', '#10b981', '#f59e0b', '#ef4444'];
+                const datasets = Object.keys(datasetMap).map((replicaName, index) => {
+                    const c = colors[index % colors.length];
+                    return {
+                        label: replicaName,
+                        data: datasetMap[replicaName].map(item => item.y),
+                        borderColor: c,
+                        backgroundColor: c + '08', // very subtle fill
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 2,
+                        fill: true
+                    };
+                });
+
+                // Create chart labels from the longest dataset path
+                const labels = timeLabels.slice(0, Math.max(...Object.values(datasetMap).map(d => d.length), 0));
+
+                if (lagChart) {
+                    lagChart.data.labels = labels;
+                    lagChart.data.datasets = datasets;
+                    lagChart.update('none');
+                } else {
+                    lagChart = new Chart(canvas.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    labels: { color: '#9ca3af', font: { family: 'Plus Jakarta Sans' } }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { color: 'rgba(255,255,255,0.03)' },
+                                    ticks: { color: '#6b7280', maxTicksLimit: 12 }
+                                },
+                                y: {
+                                    grid: { color: 'rgba(255,255,255,0.03)' },
+                                    ticks: { color: '#6b7280' },
+                                    title: { display: true, text: 'Lag Seconds', color: '#6b7280' }
+                                }
+                            }
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error("Failed to render lag chart:", err);
+            }
+        }
+
+        // Render Shard document/chunk charts
+        function renderShardCharts() {
+            if (!metricsCache) return;
+            
+            const distribution = metricsCache.mongodb.shard_balance.shards;
+            const chunkCounts = metricsCache.mongodb.shard_distribution.chunk_counts_by_shard;
+
+            const labels = [];
+            const docData = [];
+            const chunkData = [];
+
+            // Parse document distribution info
+            distribution.forEach(row => {
+                labels.push(row.shard);
+                docData.push(row.doc_count);
+                chunkData.push(chunkCounts[row.shard] || 0);
+            });
+
+            // If empty, fill mock elements
+            if (labels.length === 0) {
+                labels.push('Shard1', 'Shard2', 'Shard3');
+                docData.push(0, 0, 0);
+                chunkData.push(0, 0, 0);
+            }
+
+            // 1. Shard Document count chart
+            const docCtx = document.getElementById('shardDocChart');
+            if (docCtx) {
+                if (shardDocChart) {
+                    shardDocChart.data.labels = labels;
+                    shardDocChart.data.datasets[0].data = docData;
+                    shardDocChart.update('none');
+                } else {
+                    shardDocChart = new Chart(docCtx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Documents',
+                                data: docData,
+                                backgroundColor: 'rgba(0, 240, 255, 0.4)',
+                                borderColor: '#00f0ff',
+                                borderWidth: 1.5,
+                                borderRadius: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { grid: { color: 'rgba(255,255,255,0.02)' }, ticks: { color: '#6b7280' } },
+                                y: { grid: { color: 'rgba(255,255,255,0.02)' }, ticks: { color: '#6b7280' } }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // 2. Shard Chunk count chart (Doughnut)
+            const chunkCtx = document.getElementById('shardChunkChart');
+            if (chunkCtx) {
+                if (shardChunkChart) {
+                    shardChunkChart.data.labels = labels;
+                    shardChunkChart.data.datasets[0].data = chunkData;
+                    shardChunkChart.update('none');
+                } else {
+                    shardChunkChart = new Chart(chunkCtx.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Chunks',
+                                data: chunkData,
+                                backgroundColor: [
+                                    'rgba(16, 185, 129, 0.4)',
+                                    'rgba(245, 158, 11, 0.4)',
+                                    'rgba(239, 68, 68, 0.4)'
+                                ],
+                                borderColor: [
+                                    '#10b981',
+                                    '#f59e0b',
+                                    '#ef4444'
+                                ],
+                                borderWidth: 1.5
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'right',
+                                    labels: { color: '#9ca3af', font: { family: 'Plus Jakarta Sans' } }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        // HTML escaping utility helper
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Initialize application loads
+        async function init() {
+            await fetchStatus();
+            await fetchMetrics();
+
+            // Run refreshing poll cycles (every 8 seconds for fast dashboard updating)
+            pollTimer = setInterval(async () => {
+                await fetchStatus();
+                await fetchMetrics();
+            }, 8000);
+        }
+
+        // Trigger startup
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

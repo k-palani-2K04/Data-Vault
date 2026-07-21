@@ -1,0 +1,120 @@
+version: "3.9"
+
+services:
+  pg-primary:
+    image: postgres:16
+    container_name: pg-primary
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: appdb
+    volumes:
+      - ./postgres/primary/postgresql.conf:/etc/postgresql/postgresql.conf
+      - ./postgres/primary/pg_hba.conf:/etc/postgresql/pg_hba.conf
+      - ./postgres/primary/init.sh:/docker-entrypoint-initdb.d/init.sh
+      - pg_primary_data:/var/lib/postgresql/data
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf -c hba_file=/etc/postgresql/pg_hba.conf
+    ports:
+      - "5432:5432"
+    networks:
+      - datavault-net
+
+  pg-replica1:
+    image: postgres:16
+    container_name: pg-replica1
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    volumes:
+      - ./postgres/replica/replica-entrypoint.sh:/replica-entrypoint.sh
+      - pg_replica1_data:/var/lib/postgresql/data
+    entrypoint: ["/bin/bash", "/replica-entrypoint.sh"]
+    depends_on:
+      - pg-primary
+    ports:
+      - "5433:5432"
+    networks:
+      - datavault-net
+
+  pg-replica2:
+    image: postgres:16
+    container_name: pg-replica2
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    volumes:
+      - ./postgres/replica/replica-entrypoint.sh:/replica-entrypoint.sh
+      - pg_replica2_data:/var/lib/postgresql/data
+    entrypoint: ["/bin/bash", "/replica-entrypoint.sh"]
+    depends_on:
+      - pg-primary
+    ports:
+      - "5434:5432"
+    networks:
+      - datavault-net
+
+  # --- MongoDB config server (holds cluster metadata) ---
+  mongo-cfg:
+    image: mongo:7
+    container_name: mongo-cfg
+    command: mongod --configsvr --replSet cfgrs --port 27019 --bind_ip_all
+    volumes:
+      - mongo_cfg_data:/data/db
+    networks:
+      - datavault-net
+
+  # --- MongoDB shards (each a single-node replica set) ---
+  mongo-shard1:
+    image: mongo:7
+    container_name: mongo-shard1
+    command: mongod --shardsvr --replSet shard1rs --port 27018 --bind_ip_all
+    volumes:
+      - mongo_shard1_data:/data/db
+    networks:
+      - datavault-net
+
+  mongo-shard2:
+    image: mongo:7
+    container_name: mongo-shard2
+    command: mongod --shardsvr --replSet shard2rs --port 27018 --bind_ip_all
+    volumes:
+      - mongo_shard2_data:/data/db
+    networks:
+      - datavault-net
+
+  mongo-shard3:
+    image: mongo:7
+    container_name: mongo-shard3
+    command: mongod --shardsvr --replSet shard3rs --port 27018 --bind_ip_all
+    volumes:
+      - mongo_shard3_data:/data/db
+    networks:
+      - datavault-net
+
+  # --- mongos router (single entry point the dashboard talks to) ---
+  mongo-router:
+    image: mongo:7
+    container_name: mongo-router
+    depends_on:
+      - mongo-cfg
+      - mongo-shard1
+      - mongo-shard2
+      - mongo-shard3
+    command: mongos --configdb cfgrs/mongo-cfg:27019 --port 27017 --bind_ip_all
+    ports:
+      - "27017:27017"
+    networks:
+      - datavault-net
+
+networks:
+  datavault-net:
+    driver: bridge
+
+volumes:
+  pg_primary_data:
+  pg_replica1_data:
+  pg_replica2_data:
+  mongo_cfg_data:
+  mongo_shard1_data:
+  mongo_shard2_data:
+  mongo_shard3_data:
